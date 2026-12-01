@@ -27,7 +27,7 @@ def shellprep() -> None:
         alias hyfetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
 
         function fish_greeting
-            if not test -e ~/.config/subsystem/suppress-notice
+            if not test -e ~/.config/cshell/suppress-notice
                 echo "Welcome! You are inside a mutable, host-based container whose default shell is fish."
                 echo "All system changes besides those to your home directory reset on system reboot/shutdown."
                 echo "Also note that some commands may have undefined behavior, so be cautious."
@@ -38,7 +38,7 @@ def shellprep() -> None:
                 echo "Linked commands: distrobox, podman, flatpak, niri, noctalia, systemctl, journalctl, bootc"
                 echo "Brew is also accessible, just not directly in the container. Just run: synergy brew [...]"
                 echo
-                echo "To hide this lovely notice, run: touch ~/.config/subsystem/suppress-notice"
+                echo "To hide this lovely notice, run: touch ~/.config/cshell/suppress-notice"
             end
         end
 

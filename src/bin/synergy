@@ -30,7 +30,7 @@ def helpmsg() -> None:
 def cmd_restart() -> None:
     print(
         textwrap.dedent("""
-        [-i-] Restarting subsystem.
+        [-i-] Restarting your cherbush.
         [-i-] Any active processes in this container will be terminated.
         [-i-] Press Enter to continue or CTRL+C to abort.
         """)
@@ -52,7 +52,7 @@ def cmd_restart() -> None:
             "--user",
             "restart",
             "--no-block",
-            "subsystem-containerd",
+            "cherbush-containerd",
         ],
         check=True,
     )
@@ -61,7 +61,7 @@ def cmd_restart() -> None:
 def cmd_disable() -> None:
     print(
         textwrap.dedent("""
-        [-i-] Disabling subsystem.
+        [-i-] Disabling cherbush.
         [-i-] This will stop this container from starting on login and make bash the default shell.
         [-i-] Press Enter to continue or CTRL+C to abort.
         """)
@@ -73,13 +73,13 @@ def cmd_disable() -> None:
         print("[-i-] Aborting.")
         sys.exit(0)
 
-    (Path.home() / ".config/subsystem").mkdir(parents=True, exist_ok=True)
-    (Path.home() / ".config/subsystem/disable").touch()
+    (Path.home() / ".config/cherbush").mkdir(parents=True, exist_ok=True)
+    (Path.home() / ".config/cherbush/disable").touch()
 
     print(
         textwrap.dedent("""
-        [-i-] Subsystem disabled, log out and back in to apply changes.
-        [-i-] To re-enable the subsystem, remove ~/.config/subsystem/disable.
+        [-i-] Your cherbush has been disabled, log out and back in to apply changes.
+        [-i-] To re-enable your cherbush, remove ~/.config/cherbush/disable.
         [-i-] You'll then need to log out then back in again.
         """)
     )
@@ -91,7 +91,7 @@ def cmd_exec(args: list[str]) -> None:
             [
                 "host-spawn",
                 "env",
-                "SUBSYSTEM_BYPASS=1",
+                "CHERBUSH_BYPASS=1",
                 "bash",
                 "-lic",
                 shlex.join(args),
@@ -114,7 +114,7 @@ def cmd_rexec(args: list[str]) -> None:
                 "host-spawn",
                 "pkexec",
                 "env",
-                "SUBSYSTEM_BYPASS=1",
+                "CHERBUSH_BYPASS=1",
                 "bash",
                 "-lic",
                 shlex.join(args),

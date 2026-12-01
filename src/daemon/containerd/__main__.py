@@ -54,7 +54,7 @@ def main() -> None:
         logger.exception("Startup failed, exiting.")
         attempt_shutdown(1)
 
-    notify("--ready", "--status", "Subsystem is running.")
+    notify("--ready", "--status", "Cherbush is running.")
     logger.info("=== Started up. ===")
 
     try:
@@ -62,7 +62,7 @@ def main() -> None:
     except ShutdownRequested:
         logger.info("Received SIGTERM, shutting down.")
     except Exception:
-        logger.exception("Subsystem failed unexpectedly, shutting down.")
+        logger.exception("Cherbush failed unexpectedly, shutting down.")
         attempt_shutdown(1)
 
     attempt_shutdown()

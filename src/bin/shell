@@ -20,7 +20,7 @@ readonly RED GRAY NORM HASH
 ### utilities
 
 util_getstate() {
-    systemctl --user is-failed subsystem-containerd 2>/dev/null
+    systemctl --user is-failed cshell-containerd 2>/dev/null
 }
 
 util_throbber() {
@@ -40,10 +40,10 @@ emsg_entry() {
     cat <<EOF
 ${RED}Oops,
 
-Something went wrong while trying to enter your subsystem.
+Something went wrong while trying to enter your container shell.
 Logs containing relevant information can be viewed with the following command:${NORM}
 
-${GRAY}journalctl --user -xeu subsystem-containerd${NORM}
+${GRAY}journalctl --user -xeu cshell-containerd${NORM}
 
 ${RED}Manual intervention/debugging may be required.
 Falling back to host shell...${NORM}
@@ -56,10 +56,10 @@ emsg_sfail() {
     cat <<EOF
 ${RED}Oops,
 
-Your subsystem has failed to start.
+Your container shell has failed to start.
 Logs containing relevant information can be viewed with the following command:${NORM}
 
-${GRAY}journalctl --user -xeu subsystem-containerd${NORM}
+${GRAY}journalctl --user -xeu cshell-containerd${NORM}
 
 ${RED}Manual intervention/debugging may be required.
 Falling back to host shell...${NORM}
@@ -75,11 +75,11 @@ shell() {
     rm -f "$HOME"/.cache/subsys-restart
     
     while [[ "$try_counter" -lt "10" ]]; do
-        if distrobox-enter "subsystem-$HASH" -- /bin/fish -l; then
+        if distrobox-enter "cshell-$HASH" -- /bin/fish -l; then
             exit 0
-        elif [[ -f "$HOME/.cache/subsys-restart" ]]; then
+        elif [[ -f "$HOME/.cache/cshell-restart" ]]; then
             clear
-            exec env TMSG="Restarting..." /usr/lib/subsystem/bin/shell
+            exec env TMSG="Restarting..." /usr/lib/cshell/bin/shell
         else
             try_counter=$(( "$try_counter" + 1 ))
         fi
@@ -87,7 +87,7 @@ shell() {
 
     emsg_entry
 
-    exec env SUBSYSTEM_BYPASS=1 bash -l
+    exec env CSHELL_BYPASS=1 bash -l
 }
 
 ## main logic
@@ -105,7 +105,7 @@ main() {
     
             if [[ "$waited_seconds" -gt "30" ]]; then
                 emsg_entry
-                exec env SUBSYSTEM_BYPASS=1 bash -l
+                exec env CSHELL_BYPASS=1 bash -l
             fi
         done
     

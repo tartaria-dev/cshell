@@ -10,17 +10,17 @@ from shared.utils import check_shutdown_state, run, shutdown
 def container_cmd(user_hash: str) -> None:
     if (
         run(
-            ["podman", "container", "exists", f"subsystem-{user_hash}"], check=False
+            ["podman", "container", "exists", f"cherbush-{user_hash}"], check=False
         ).returncode
         == 0
     ):
-        run(["podman", "container", "rm", "-if", f"subsystem-{user_hash}"])
+        run(["podman", "container", "rm", "-if", f"cherbush-{user_hash}"])
 
     uid = os.getuid()
     gid = os.getgid()
     home = os.environ["HOME"]
     user = getpass.getuser()
-    name = f"subsystem-{user_hash}"
+    name = f"cherbush-{user_hash}"
     urun = f"/run/user/{uid}"
 
     run(
