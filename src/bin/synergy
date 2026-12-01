@@ -1,128 +1,186 @@
-#!/bin/bash
+#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 
-### set errexit + nounset + pipefail
+import shlex
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
 
-set -euo pipefail
 
-### do our checks
+def helpmsg() -> None:
+    print(
+        textwrap.dedent("""
+        usage:
+            synergy <command> [args...]
 
-if [[ "$EUID" == "0" ]] || [[ "$EUID" -lt "1000" ]]; then
-    echo "[!!!] Please do not run this as an administrator or system user."
-    exit 77
-elif [[ ! -f /run/.containerenv ]]; then
-	echo "[!!!] Running outside of a subsystem."
-	exit 64
-fi
+        synopsis:
+            manage your Cherbush (container) and run commands on the host
 
-### help msg
+        commands:
+            logs                view this container's journald logs
+            restart             restart your container (terminates all active processes)
+            disable             stop this container from starting on login and make bash the default shell
+            exec [command]      execute <command> on the host (leave empty to open a shell)
+            rexec [command]     execute <command> on the host as root (leave empty to open a shell)
+        """)
+    )
 
-help() {
-    cat <<EOF
-usage:
-    synergy [options...] <command>
 
-synopsis:
-    execute, link, or unlink commands from the host system
+def cmd_restart() -> None:
+    print(
+        textwrap.dedent("""
+        [-i-] Restarting subsystem.
+        [-i-] Any active processes in this container will be terminated.
+        [-i-] Press Enter to continue or CTRL+C to abort.
+        """)
+    )
 
-options:
-    -h, --help                      show this help message
-    -l, --link <command>            link <command> from the host
-    -u, --unlink <command>          unlink <command> linked from the host
-    -r, --root <command>            execute <command> on the host as root, requires user authentication
-    <command>                       execute <command> on the host (leave empty to open a host shell)
+    try:
+        input("")
+    except KeyboardInterrupt:
+        print("[-i-] Aborting.")
+        sys.exit(0)
 
-EOF
-}
+    (Path.home() / ".cache").mkdir(parents=True, exist_ok=True)
+    (Path.home() / ".cache/restart").touch()
 
-### command actions
+    subprocess.run(
+        [
+            "host-spawn",
+            "systemctl",
+            "--user",
+            "restart",
+            "--no-block",
+            "subsystem-containerd",
+        ],
+        check=True,
+    )
 
-cmd_link() {
-    shift
 
-    if [[ -z "${1:-}" ]]; then
-        echo "[!!!] No command to link provided."
-        help
-        exit 1
-    elif ! host-spawn command -v "$1" >/dev/null; then
-        echo "[!!!] Command $1 not found."
-        exit 1
-    elif [[ $(realpath /usr/local/bin/"$1") == /usr/local/bin/host-spawn ]]; then
-        echo "[!!!] Command $1 is already linked."
-        exit 1
-    elif command -v "$1" >/dev/null 2>&1; then
-        echo "[!!!] Command $1 already exists."
-        exit 1
-    fi
+def cmd_disable() -> None:
+    print(
+        textwrap.dedent("""
+        [-i-] Disabling subsystem.
+        [-i-] This will stop this container from starting on login and make bash the default shell.
+        [-i-] Press Enter to continue or CTRL+C to abort.
+        """)
+    )
 
-    echo "[1/1] Linking command $1..."
-    sudo ln -sT /usr/local/bin/host-spawn /usr/local/bin/"$1"
+    try:
+        input("")
+    except KeyboardInterrupt:
+        print("[-i-] Aborting.")
+        sys.exit(0)
 
-    echo "[1/1] Linked command $1 to /usr/local/bin/$1"
-}
+    (Path.home() / ".config/subsystem").mkdir(parents=True, exist_ok=True)
+    (Path.home() / ".config/subsystem/disable").touch()
 
-cmd_unlink() {
-    shift
+    print(
+        textwrap.dedent("""
+        [-i-] Subsystem disabled, log out and back in to apply changes.
+        [-i-] To re-enable the subsystem, remove ~/.config/subsystem/disable.
+        [-i-] You'll then need to log out then back in again.
+        """)
+    )
 
-    if [[ -z "${1:-}" ]]; then
-        echo "[!!!] No command to unlink provided."
-        help
-        exit 1
-    elif [[ "$(realpath /usr/local/bin/$1)" != "/usr/local/bin/host-spawn" ]]; then
-        echo "[!!!] Command $1 isn't linked."
-        exit 1
-    fi
 
-    echo "[1/1] Unlinking command $1..."
-    sudo rm -f /usr/local/bin/"$1"
+def cmd_exec(args: list[str]) -> None:
+    if args:
+        subprocess.run(
+            [
+                "host-spawn",
+                "env",
+                "SUBSYSTEM_BYPASS=1",
+                "bash",
+                "-lic",
+                shlex.join(args),
+            ],
+            check=False,
+        )
+    else:
+        prefix = "\\033[36m[host] \\033[0m"
+        subprocess.run(
+            ["host-spawn", "env", f"SHELL_PROMPT_PREFIX={prefix}", "/bin/fish", "-l"],
+            shell=True,
+            check=False,
+        )
 
-    echo "[1/1] Unlinked command $1"
-}
 
-### cmd execution
+def cmd_rexec(args: list[str]) -> None:
+    if args:
+        subprocess.run(
+            [
+                "host-spawn",
+                "pkexec",
+                "env",
+                "SUBSYSTEM_BYPASS=1",
+                "bash",
+                "-lic",
+                shlex.join(args),
+            ],
+            check=False,
+        )
+    else:
+        prefix = "\\033[36m[host] \\033[0m"
+        subprocess.run(
+            [
+                "host-spawn",
+                "pkexec",
+                "env",
+                f"SHELL_PROMPT_PREFIX={prefix}",
+                "/bin/fish",
+                "-l",
+            ],
+            shell=True,
+            check=False,
+        )
 
-exec_root() {
-    shift
 
-    if [[ -z "$*" ]]; then
-        help
-        echo "[!!!] No command provided."
-        exit 1
-    fi
+def main(argv: list[str] | None = None) -> None:
+    argv = sys.argv[1:] if argv is None else argv
 
-    host-spawn pkexec env SUBSYSTEM_BYPASS=1 bash -lic "$(printf '%q ' "$@")"
-}
+    if not argv:
+        print("[!!!] No valid argument provided.")
+        helpmsg()
+        sys.exit(2)
 
-exec_norm() {
-    if [[ -z "$*" ]]; then
-        echo ""
-        host-spawn env SHELL_PROMPT_PREFIX="$(printf '\033[36m[host] \033[0m')" /bin/fish -l
-        exit 0
-    fi
+    command, *args = argv
 
-    host-spawn env SUBSYSTEM_BYPASS=1 bash -lic "$(printf '%q ' "$@")"
-}
+    match command:
+        case "logs":
+            try:
+                subprocess.run(
+                    [
+                        "host-spawn",
+                        "journalctl",
+                        "--user",
+                        "-xeu",
+                        "cherbush-containerd",
+                    ],
+                    check=True,
+                )
+            except (subprocess.SubprocessError, OSError) as err:
+                print(f"[!!!] Failed to open logs: {err}")
+        case "restart":
+            try:
+                cmd_restart()
+            except (subprocess.SubprocessError, OSError) as err:
+                print(f"[!!!] Failed to restart: {err}")
+        case "disable":
+            try:
+                cmd_disable()
+            except (subprocess.SubprocessError, OSError) as err:
+                print(f"[!!!] Failed to disable: {err}")
+        case "exec":
+            cmd_exec(args)
+        case "rexec":
+            cmd_exec(args)
+        case _ as seventeenthirtyeight:
+            print(f"[!!!] '{seventeenthirtyeight}' is not a valid command.")
+            helpmsg()
+            sys.exit(2)
 
-### main logic
 
-main() {
-    case ${1:-} in
-        -h|--help)
-            help
-            ;;
-        -l|--link)
-            cmd_link "$@"
-            ;;
-        -u|--unlink)
-            cmd_unlink "$@"
-            ;;
-        -r|--root)
-            exec_root "$@"
-            ;;
-        *)
-            exec_norm "$@"
-            ;;
-    esac
-}
-
-main "$@"
+if __name__ == "__main__":
+    main()
