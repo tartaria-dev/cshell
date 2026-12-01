@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+
+import os
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+
+def helpmsg() -> None:
+    print(
+        textwrap.dedent("""
+        usage:
+            synergy <command> [args...]
+
+        synopsis:
+            manage your Cherbush (container) and run commands on the host
+
+        commands:
+            logs                view this container's journald logs
+            restart             restart your container (terminates all active processes)
+            disable             stop this container from starting on login and make bash the default shell
+            link <command>      link a host command into this container (no-op if already linked)
+            unlink <command>    remove a host command link from this container (no-op if not linked)
+            exec [command]      execute <command> on the host (leave empty to open a shell)
+            rexec [command]     execute <command> on the host as root (leave empty to open a shell)
+        """)
+    )
+
+
+def cmd_restart() -> None:
+    print(
+        textwrap.dedent("""
+        [-i-] Restarting subsystem.
+        [-i-] Any active processes in this container will be terminated.
+        [-i-] Press Enter to continue or CTRL+C to abort.
+        """)
+    )
+
+    try:
+        input("")
+    except KeyboardInterrupt:
+        print("[-i-] Aborting.")
+        sys.exit(0)
+
+    (Path.home() / ".cache").mkdir(parents=True, exist_ok=True)
+    (Path.home() / ".cache" / "restart").touch()
+
+    subprocess.run(
+        [
+            "host-spawn",
+            "systemctl",
+            "--user",
+            "restart",
+            "--no-block",
+            "subsystem-containerd",
+        ],
+        check=True,
+    )
+
+
+def cmd_disable() -> None:
+    print(
+        textwrap.dedent("""
+        [-i-] Disabling subsystem.
+        [-i-] This will stop this container from starting on login and make bash the default shell.
+        [-i-] Press Enter to continue or CTRL+C to abort.
+        """)
+    )
+
+    try:
+        input("")
+    except KeyboardInterrupt:
+        print("[-i-] Aborting.")
+        sys.exit(0)
+
+    (Path.home() / ".config" / "subsystem").mkdir(parents=True, exist_ok=True)
+    (Path.home() / ".cache" / "restart").touch()
+
+    print(
+        textwrap.dedent("""
+        [-i-] Subsystem disabled, log out and back in to apply changes.
+        [-i-] To re-enable the subsystem, remove ~/.config/subsystem/disable.
+        [-i-] You'll then need to log out then back in again.
+        """)
+    )
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print("[!!!] No valid argument provided.")
+        helpmsg()
+        sys.exit(2)
+
+    command, *args = sys.argv[1:]
+    
+    match command:
+        case "logs":
+            try:
+                subprocess.run(
+                    [
+                        "host-spawn",
+                        "journalctl",
+                        "--user",
+                        "-xeu",
+                        "cherbush-containerd",
+                    ],
+                    check=True,
+                )
+            except (subprocess.SubprocessError, OSError) as err:
+                print(f"[!!!] Failed to open logs: {err}")
+        case "restart":
+            try:
+                cmd_restart()
+            except (subprocess.SubprocessError, OSError) as err:
+                print(f"[!!!] Failed to restart: {err}")
+        case "disable":
+            try:
+                cmd_disable()
+            except (subprocess.SubprocessError, OSError) as err:
+                print(f"[!!!] Failed to disable: {err}")
+        case _:
+            print("[!!!] No valid argument provided.")
+            helpmsg()
+            sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

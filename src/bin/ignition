@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
-import subprocess
-import suppress
+import shutil
 import stat
+import subprocess
 import textwrap
 from pathlib import Path
 
@@ -14,14 +14,18 @@ from pathlib import Path
 def shellprep() -> None:
     print("[1/2] Configuring shell.")
 
-    subprocess.run(["rm", "-f", Path("/etc/fish/functions/fish_prompt.fish")], check=True)
-    os.makedirs(Path("/etc/fish/conf.d"), exist_ok=True)
+    subprocess.run(
+        ["rm", "-f", "/etc/fish/functions/fish_prompt.fish"], check=False
+    )
 
-    Path("/etc/fish/conf.d/startup.fish").write_text(textwrap.dedent("""\
+    os.makedirs("/etc/fish/conf.d", exist_ok=True)
+
+    Path("/etc/fish/conf.d/startup.fish").write_text(
+        textwrap.dedent("""\
         alias fastfetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
         alias neofetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
         alias hyfetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
-        
+
         function fish_greeting
             if not test -e ~/.config/subsystem/suppress-notice
                 echo "Welcome! You are inside a mutable, host-based container whose default shell is fish."
@@ -37,55 +41,67 @@ def shellprep() -> None:
                 echo "To hide this lovely notice, run: touch ~/.config/subsystem/suppress-notice"
             end
         end
-        
+
         if status is-interactive
             atuin init fish | source
         end
-        """))
+        """)
+    )
 
 
 def cmdprep() -> None:
     print("[2/2] Linking default commands.")
 
-    for cmd in (Path("/usr/bin").glob("distrobox-*")):
-        subprocess.run(["rm", "-f", cmd], check=True)
-        subprocess.run(["ln", "-sT", Path("/usr/local/bin/host-spawn"), cmd], check=False)
+    for cmd in list(Path("/usr/bin").glob("distrobox-*")):
+        subprocess.run(["rm", "-f", cmd], check=False)
+        subprocess.run(
+            ["ln", "-sT", "/usr/local/bin/host-spawn", cmd], check=False
+        )
 
-    for cmd in ("podman", "flatpak", "niri," "noctalia", "dms", "systemctl", "journalctl"):
-        cmd_path = Path(subprocess.run(["command", "-v", cmd], capture_output=True, check=False).stdout.strip())
+    for cmd in ("podman", "flatpak", "niri", "noctalia", "dms", "systemctl", "journalctl"):
+        cmd_path = shutil.which(cmd)
 
-        subprocess.run(["rm", "-f", cmd_path])
-        subprocess.run(["ln", "-sT", Path("/usr/local/bin/host-spawn")], check=True)
+        if cmd_path is None:
+            print(f"[-!-] {cmd} was not found, skipping.")
+            continue
 
-    subprocess.run(["rm", "-f", Path("/usr/bin/bootc")], check=True)
-    
-    Path("/usr/bin/bootc").write_text(textwrap.dedent("""\
+        subprocess.run(["rm", "-f", cmd_path], check=True)
+        subprocess.run(["ln", "-sT", "/usr/local/bin/host-spawn", cmd_path], check=True)
+
+    subprocess.run(["rm", "-f", "/usr/bin/bootc"], check=True)
+
+    Path("/usr/bin/bootc").write_text(
+        textwrap.dedent("""\
     #!/bin/bash
     /usr/local/bin/host-spawn pkexec /usr/bin/bootc "$@"
-    """))
+    """)
+    )
 
-    os.chmod(Path("/usr/bin/bootc"), os.stat(Path("/usr/bin/bootc")).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        
+    os.chmod(
+        "/usr/bin/bootc",
+        os.stat("/usr/bin/bootc").st_mode
+        | stat.S_IXUSR
+        | stat.S_IXGRP
+        | stat.S_IXOTH,
+    )
+
 
 ### main logic
 
 
 def main() -> None:
-    if os.geteuid != 0:
+    if os.geteuid() != 0:
         print("[!!!] Please run this as an administrator.")
     elif not Path("/run/.containerenv").exists():
         print("[!!!] Please run this inside a container.")
-    
+
     print("[---] Adding final touches...")
 
-    with suppress(Exception):
-        shellprep()
-    
-    with suppress(Exception):
-        cmdprep()
+    shellprep()
+    cmdprep()
 
     print("[---] Startup finished.")
 
 
-if __name__ == "ignition":
+if __name__ == "__main__":
     main()
