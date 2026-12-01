@@ -1,81 +1,91 @@
-#!/bin/bash
+#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 
-### do our checks
+import os
+import subprocess
+import suppress
+import stat
+import textwrap
+from pathlib import Path
 
-if [[ "$EUID" != "0" ]]; then
-    echo "[!!!] Please run this as an administrator."
-    exit 77
-elif [[ ! -f /run/.containerenv ]]; then
-	echo "[!!!] Running outside of a subsystem."
-	exit 64
-fi
+### container preparation
 
-### container prep
 
-subsys_shellprep() {
-    echo "[1/2] Configuring shell."
+def shellprep() -> None:
+    print("[1/2] Configuring shell.")
 
-    rm -f /etc/fish/functions/fish_prompt.fish
-    mkdir -p /etc/fish/conf.d
+    subprocess.run(["rm", "-f", Path("/etc/fish/functions/fish_prompt.fish")], check=True)
+    os.makedirs(Path("/etc/fish/conf.d"), exist_ok=True)
+
+    Path("/etc/fish/conf.d/startup.fish").write_text(textwrap.dedent("""\
+        alias fastfetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
+        alias neofetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
+        alias hyfetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
+        
+        function fish_greeting
+            if not test -e ~/.config/subsystem/suppress-notice
+                echo "Welcome! You are inside a mutable, host-based container whose default shell is fish."
+                echo "All system changes besides those to your home directory reset on system reboot/shutdown."
+                echo "Also note that some commands may have undefined behavior, so be cautious."
+                echo
+                echo "Run 'subsys help' to see some useful commands for managing this container."
+                echo "Run 'synergy --help' to see how to manage host command execution/linking."
+                echo
+                echo "Linked commands: distrobox, podman, flatpak, niri, noctalia, systemctl, journalctl, bootc"
+                echo "Brew is also accessible, just not directly in the container. Just run: synergy brew [...]"
+                echo
+                echo "To hide this lovely notice, run: touch ~/.config/subsystem/suppress-notice"
+            end
+        end
+        
+        if status is-interactive
+            atuin init fish | source
+        end
+        """))
+
+
+def cmdprep() -> None:
+    print("[2/2] Linking default commands.")
+
+    for cmd in (Path("/usr/bin").glob("distrobox-*")):
+        subprocess.run(["rm", "-f", cmd], check=True)
+        subprocess.run(["ln", "-sT", Path("/usr/local/bin/host-spawn"), cmd], check=False)
+
+    for cmd in ("podman", "flatpak", "niri," "noctalia", "dms", "systemctl", "journalctl"):
+        cmd_path = Path(subprocess.run(["command", "-v", cmd], capture_output=True, check=False).stdout.strip())
+
+        subprocess.run(["rm", "-f", cmd_path])
+        subprocess.run(["ln", "-sT", Path("/usr/local/bin/host-spawn")], check=True)
+
+    subprocess.run(["rm", "-f", Path("/usr/bin/bootc")], check=True)
     
-    cat <<EOF > /etc/fish/conf.d/startup.fish
-alias fastfetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
-alias neofetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
-alias hyfetch="fastfetch --logo /usr/share/tartaria/ascii-logo/logo.txt"
+    Path("/usr/bin/bootc").write_text(textwrap.dedent("""\
+    #!/bin/bash
+    /usr/local/bin/host-spawn pkexec /usr/bin/bootc "$@"
+    """))
 
-function fish_greeting
-    if not test -e ~/.config/subsystem/suppress-notice
-        echo "Welcome! You are inside a mutable, host-based container whose default shell is fish."
-        echo "All system changes besides those to your home directory reset on system reboot/shutdown."
-        echo "Also note that some commands may have undefined behavior, so be cautious."
-        echo
-        echo "Run 'subsys help' to see some useful commands for managing this container."
-        echo "Run 'synergy --help' to see how to manage host command execution/linking."
-        echo
-        echo "Linked commands: distrobox, podman, flatpak, niri, noctalia, systemctl, journalctl, bootc"
-        echo "Brew is also accessible, just not directly in the container. Just run: synergy brew [...]"
-        echo
-        echo "To hide this lovely notice, run: touch ~/.config/subsystem/suppress-notice"
-    end
-end
-
-if status is-interactive
-    atuin init fish | source
-end
-EOF
-}
-
-subsys_cmdprep() {
-    local cmd cmd_path
-
-    echo "[2/2] Linking default commands."
-    
-    for cmd in /usr/bin/distrobox{,-*}; do
-        rm -f "$cmd"
-        ln -sT /usr/local/bin/host-spawn "$cmd"
-    done
-
-    for cmd in podman flatpak niri noctalia systemctl journalctl; do
-        cmd_path=$(command -v "$cmd")
-        rm -f "$cmd_path"
-        ln -sT /usr/local/bin/host-spawn "$cmd_path"
-    done
-
-    rm -f /usr/bin/bootc
-    echo -e '#!/bin/bash\n/usr/local/bin/host-spawn pkexec /usr/bin/bootc "$@"' > /usr/bin/bootc
-    chmod +x /usr/bin/bootc
-}
+    os.chmod(Path("/usr/bin/bootc"), os.stat(Path("/usr/bin/bootc")).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        
 
 ### main logic
 
-main() {
-    echo "[---] Preparing container..."
+
+def main() -> None:
+    if os.geteuid != 0:
+        print("[!!!] Please run this as an administrator.")
+    elif not Path("/run/.containerenv").exists():
+        print("[!!!] Please run this inside a container.")
     
-    subsys_shellprep
-    subsys_cmdprep
+    print("[---] Adding final touches...")
 
-    echo "[---] Ready."
-}
+    with suppress(Exception):
+        shellprep()
+    
+    with suppress(Exception):
+        cmdprep()
 
-main
+    print("[---] Startup finished.")
+
+
+if __name__ == "ignition":
+    main()
