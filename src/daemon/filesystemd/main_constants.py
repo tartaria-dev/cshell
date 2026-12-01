@@ -3,8 +3,8 @@
 from pathlib import Path
 from typing import Final
 
-RW_LIB_DIR: Final = Path("/var/lib/subsystem")
-RO_LIB_DIR: Final = Path("/usr/lib/subsystem")
+RW_LIB_DIR: Final = Path("/var/lib/cshell")
+RO_LIB_DIR: Final = Path("/usr/lib/cshell")
 
 child_dirs: Final = ("bin", "sbin", "lib", "lib64", "etc", "var", "srv", "opt", "usr")
 parent_dirs: Final = tuple(

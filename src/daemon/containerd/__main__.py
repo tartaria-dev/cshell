@@ -23,8 +23,8 @@ def attempt_shutdown(exit_code: int = 0) -> None:
         logger.exception("Shutdown failed, manual intervention is required.")
         exit_code = 1
 
-    notify("--status", "Stopped.")
     logger.info("=== Shutted down. ===")
+    notify("--status", "Stopped.")
 
     sys.exit(exit_code)
 
@@ -54,15 +54,15 @@ def main() -> None:
         logger.exception("Startup failed, exiting.")
         attempt_shutdown(1)
 
-    notify("--ready", "--status", "Cherbush is running.")
     logger.info("=== Started up. ===")
+    notify("--ready", "--status", "Container shell is running.")
 
     try:
         container_monitor()
     except ShutdownRequested:
         logger.info("Received SIGTERM, shutting down.")
     except Exception:
-        logger.exception("Cherbush failed unexpectedly, shutting down.")
+        logger.exception("Container shell failed unexpectedly, shutting down.")
         attempt_shutdown(1)
 
     attempt_shutdown()

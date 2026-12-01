@@ -10,17 +10,17 @@ from shared.utils import check_shutdown_state, run, shutdown
 def container_cmd(user_hash: str) -> None:
     if (
         run(
-            ["podman", "container", "exists", f"cherbush-{user_hash}"], check=False
+            ["podman", "container", "exists", f"cshell-{user_hash}"], check=False
         ).returncode
         == 0
     ):
-        run(["podman", "container", "rm", "-if", f"cherbush-{user_hash}"])
+        run(["podman", "container", "rm", "-if", f"cshell-{user_hash}"])
 
     uid = os.getuid()
     gid = os.getgid()
     home = os.environ["HOME"]
     user = getpass.getuser()
-    name = f"cherbush-{user_hash}"
+    name = f"cshell-{user_hash}"
     urun = f"/run/user/{uid}"
 
     run(
@@ -71,11 +71,11 @@ def container_cmd(user_hash: str) -> None:
             "--volume",
             "/usr/bin/distrobox-init:/usr/bin/entrypoint:ro",
             "--volume",
-            "/usr/lib/subsystem/bin/host-spawn:/usr/local/bin/host-spawn:ro",
+            "/usr/lib/cshell/bin/host-spawn:/usr/local/bin/host-spawn:ro",
             "--volume",
-            "/usr/lib/subsystem/bin/synergy:/usr/local/bin/synergy:ro",
+            "/usr/lib/cshell/bin/synergy:/usr/local/bin/synergy:ro",
             "--volume",
-            "/usr/lib/subsystem/bin/subsys:/usr/local/bin/subsys:ro",
+            "/usr/lib/cshell/bin/cshell:/usr/local/bin/cshell:ro",
             "--volume",
             f"{urun}:{urun}:rslave",
             "--volume",
@@ -108,7 +108,7 @@ def container_cmd(user_hash: str) -> None:
             "--entrypoint",
             "/usr/bin/entrypoint",
             "--rootfs",
-            f"/var/lib/subsystem/{user_hash}/rootfs",
+            f"/var/lib/cshell/{user_hash}/rootfs",
             "--name",
             user,
             "--user",
@@ -126,14 +126,14 @@ def container_cmd(user_hash: str) -> None:
             "--additional-packages",
             "",
             "--",
-            "/usr/lib/subsystem/bin/ignition",
+            "/usr/lib/cshell/bin/ignition",
         ]
     )
 
     while True:
         check_shutdown_state()
 
-        podlogs = run(["podman", "logs", f"subsystem-{user_hash}"]).stdout
+        podlogs = run(["podman", "logs", f"cshell-{user_hash}"]).stdout
 
         if any(
             line.startswith("container_setup_done") for line in podlogs.splitlines()
@@ -148,7 +148,7 @@ def container_cmd(user_hash: str) -> None:
                         "inspect",
                         "-f",
                         "{{.State.Running}}",
-                        f"subsystem-{user_hash}",
+                        f"cshell-{user_hash}",
                     ]
                 ).stdout.strip()
             )

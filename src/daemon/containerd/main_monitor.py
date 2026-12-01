@@ -16,7 +16,7 @@ def container_monitor() -> None:
 
     while not shutdown.is_set():
         proc = subprocess.Popen(
-            ["podman", "wait", f"subsystem-{user_hash}"],
+            ["podman", "wait", f"cshell-{user_hash}"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -47,13 +47,13 @@ def container_monitor() -> None:
                     "inspect",
                     "--format",
                     "{{.State.ExitCode}}",
-                    f"subsystem-{user_hash}",
+                    f"cshell-{user_hash}",
                 ],
                 check=False,
             ).stdout.strip()
             or "unknown"
         )
 
-        logger.info("Subsystem exited with code %s, restarting.", return_code)
+        logger.info("Container shell exited with code %s, restarting.", return_code)
 
         container_cmd(user_hash)

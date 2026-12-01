@@ -14,7 +14,7 @@ logger = logging.getLogger("filesystemd(rootfs_steps)")
 
 
 def mount_step_base(user_dir: Path, suid_start: int, sgid_start: int, *_: int) -> None:
-    logger.info("(1/3) Preparing base rootfs directories.")
+    logger.info("(1/3) Preparing base directories.")
 
     if user_dir.is_dir():
         for directory in parent_dirs:
@@ -56,7 +56,7 @@ def mount_step_base(user_dir: Path, suid_start: int, sgid_start: int, *_: int) -
 def mount_step_lower(
     user_dir: Path, suid_start: int, sgid_start: int, suid_range: int, sgid_range: int
 ) -> None:
-    logger.info("(2/3) Mounting lower rootfs directories.")
+    logger.info("(2/3) Mounting lower directories.")
 
     mount_overlay(
         user_dir / "overlay/base/rfs",
@@ -110,7 +110,7 @@ def mount_step_lower(
 
 
 def mount_step_upper(user_dir: Path, *_: int) -> None:
-    logger.info("(3/3) Mounting upper rootfs directories.")
+    logger.info("(3/3) Mounting upper directories.")
 
     for directory in ("etc", "var", "srv", "opt", "usr", "lib", "lib64", "bin", "sbin"):
         mount_overlay(
@@ -122,7 +122,7 @@ def mount_step_upper(user_dir: Path, *_: int) -> None:
 
 
 def unmount_step_recurse(user_dir: Path, *_: str) -> None:
-    logger.info("(1/2) Unmounting rootfs directories.")
+    logger.info("(1/2) Unmounting upper and lower directories.")
 
     for directory in parent_dirs:
         try:
@@ -132,7 +132,7 @@ def unmount_step_recurse(user_dir: Path, *_: str) -> None:
 
 
 def unmount_step_clean(user_dir: Path, *_: str) -> None:
-    logger.info("(2/2) Cleaning rootfs directories.")
+    logger.info("(2/2) Cleaning base directories.")
 
     if dir_isactive(user_dir):
         raise RuntimeError("unhandled mounts present in rootfs")

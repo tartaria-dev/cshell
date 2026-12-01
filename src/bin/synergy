@@ -15,12 +15,12 @@ def helpmsg() -> None:
             synergy <command> [args...]
 
         synopsis:
-            manage your Cherbush (container) and run commands on the host
+            manage your container shell and run commands on the host
 
         commands:
-            logs                view this container's journald logs
-            restart             restart your container (terminates all active processes)
-            disable             stop this container from starting on login and make bash the default shell
+            logs                view this container shell's journald logs
+            restart             restart your container shell (terminates all active processes)
+            disable             stop this container shell from starting on login and make bash the default shell
             exec [command]      execute <command> on the host (leave empty to open a shell)
             rexec [command]     execute <command> on the host as root (leave empty to open a shell)
         """)
@@ -30,7 +30,7 @@ def helpmsg() -> None:
 def cmd_restart() -> None:
     print(
         textwrap.dedent("""
-        [-i-] Restarting your cherbush.
+        [-i-] Restarting your container shell.
         [-i-] Any active processes in this container will be terminated.
         [-i-] Press Enter to continue or CTRL+C to abort.
         """)
@@ -52,7 +52,7 @@ def cmd_restart() -> None:
             "--user",
             "restart",
             "--no-block",
-            "cherbush-containerd",
+            "cshell-containerd",
         ],
         check=True,
     )
@@ -61,7 +61,7 @@ def cmd_restart() -> None:
 def cmd_disable() -> None:
     print(
         textwrap.dedent("""
-        [-i-] Disabling cherbush.
+        [-i-] Disabling container shell.
         [-i-] This will stop this container from starting on login and make bash the default shell.
         [-i-] Press Enter to continue or CTRL+C to abort.
         """)
@@ -73,13 +73,13 @@ def cmd_disable() -> None:
         print("[-i-] Aborting.")
         sys.exit(0)
 
-    (Path.home() / ".config/cherbush").mkdir(parents=True, exist_ok=True)
-    (Path.home() / ".config/cherbush/disable").touch()
+    (Path.home() / ".config/cshell").mkdir(parents=True, exist_ok=True)
+    (Path.home() / ".config/cshell/disable").touch()
 
     print(
         textwrap.dedent("""
-        [-i-] Your cherbush has been disabled, log out and back in to apply changes.
-        [-i-] To re-enable your cherbush, remove ~/.config/cherbush/disable.
+        [-i-] Your container shell has been disabled, log out and back in to apply changes.
+        [-i-] To re-enable your container shell, remove ~/.config/cshell/disable.
         [-i-] You'll then need to log out then back in again.
         """)
     )
@@ -91,7 +91,7 @@ def cmd_exec(args: list[str]) -> None:
             [
                 "host-spawn",
                 "env",
-                "CHERBUSH_BYPASS=1",
+                "CSHELL_BYPASS=1",
                 "bash",
                 "-lic",
                 shlex.join(args),
@@ -114,7 +114,7 @@ def cmd_rexec(args: list[str]) -> None:
                 "host-spawn",
                 "pkexec",
                 "env",
-                "CHERBUSH_BYPASS=1",
+                "CSHELL_BYPASS=1",
                 "bash",
                 "-lic",
                 shlex.join(args),
@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> None:
                         "journalctl",
                         "--user",
                         "-xeu",
-                        "cherbush-containerd",
+                        "cshell-containerd",
                     ],
                     check=True,
                 )

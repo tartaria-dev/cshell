@@ -28,17 +28,15 @@ def shellprep() -> None:
 
         function fish_greeting
             if not test -e ~/.config/cshell/suppress-notice
-                echo "Welcome! You are inside a mutable, host-based container whose default shell is fish."
-                echo "All system changes besides those to your home directory reset on system reboot/shutdown."
-                echo "Also note that some commands may have undefined behavior, so be cautious."
-                echo
-                echo "Run 'subsys help' to see some useful commands for managing this container."
-                echo "Run 'synergy --help' to see how to manage host command execution/linking."
-                echo
-                echo "Linked commands: distrobox, podman, flatpak, niri, noctalia, systemctl, journalctl, bootc"
-                echo "Brew is also accessible, just not directly in the container. Just run: synergy brew [...]"
-                echo
-                echo "To hide this lovely notice, run: touch ~/.config/cshell/suppress-notice"
+                echo "Welcome! This is a per-user container that acts as your shell."
+                echo -e "Changes besides those to your homedir reset on reboot/shutdown.\n"
+                echo "Since this is a container, some commands may have undefined behavior."
+                echo "To help counteract this, some commands are already linked from the host:"
+                echo -e "distrobox, distrobox-*, podman, flatpak, niri, noctalia/dms, bootc\n"
+                echo "For help on executing commands on the host and managing this container:"
+                echo -e "synergy help\n"
+                echo "To hide this lovely, friendly, first-run notice and never see it again:"
+                echo -e "touch ~/.config/cshell/suppress-notice\n"
             end
         end
 

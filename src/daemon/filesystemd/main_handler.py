@@ -16,7 +16,7 @@ logger = logging.getLogger("filesystemd(main_handler)")
 class RequestHandler(socketserver.StreamRequestHandler):
     timeout = 120
 
-    logger.info("Filesystem mount/unmount request handler initialized.")
+    logger.info("Request handler initialized.")
 
     def handle(self) -> None:
         creds = self.request.getsockopt(
@@ -36,7 +36,7 @@ class RequestHandler(socketserver.StreamRequestHandler):
         elif action not in ("mount", "unmount"):
             reply = "unknown_cmd"
         else:
-            logger.info("Received request to %s rootfs for %s.", action, user)
+            logger.info("Received request to %s cshell rootfs for %s.", action, user)
             try:
                 if action == "mount":
                     rootfs_mount(user)
@@ -44,7 +44,7 @@ class RequestHandler(socketserver.StreamRequestHandler):
                     rootfs_unmount(user)
             except OperationRefusedError as err:
                 logger.warning(
-                    "Request to %s rootfs for %s was refused: %s", action, user, err
+                    "Request to %s cshell rootfs for %s was refused: %s", action, user, err
                 )
 
                 active = user in operational_users

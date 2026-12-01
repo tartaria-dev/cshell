@@ -42,8 +42,8 @@ def main() -> None:
     server = socketserver.UnixStreamServer(str(socket_path), RequestHandler)
     os.chmod(socket_path, 0o666)
 
-    notify("--ready", "--status", "Monitoring for requests.")
     logger.info("=== Started up. ===")
+    notify("--ready", "--status", "Monitoring for requests.")
 
     def stop_server() -> None:
         threading.Thread(target=server.shutdown).start()
@@ -54,8 +54,8 @@ def main() -> None:
         with server:
             server.serve_forever()
     finally:
-        notify("--status", "Stopping...")
         logger.info("=== Shutting down... ===")
+        notify("--status", "Stopping...")
 
         socket_path.unlink(missing_ok=True)
 
@@ -73,8 +73,8 @@ def main() -> None:
                 "Failed to clean rootfs directories, errors may occur in the future."
             )
 
-        notify("--status", "Stopped.")
         logger.info("=== Shutted down. ===")
+        notify("--status", "Stopped.")
 
 
 if __name__ == "__main__":
