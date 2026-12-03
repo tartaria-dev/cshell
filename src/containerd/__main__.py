@@ -7,7 +7,12 @@ import os
 import sys
 
 from shared.classes import ShutdownRequested
-from shared.utils import install_shutdown_handler, logging_config, notify, shutdown
+from shared.utils import (
+    install_shutdown_handler,
+    logging_config,
+    notify,
+    shutdown,
+)
 
 from .main_mgmt import container_start, container_stop
 from .main_monitor import container_supervisor

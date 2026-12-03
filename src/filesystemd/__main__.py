@@ -8,7 +8,12 @@ import socketserver
 import threading
 from pathlib import Path
 
-from shared.utils import install_shutdown_handler, logging_config, notify, shutdown
+from shared.utils import (
+    install_shutdown_handler,
+    logging_config,
+    notify,
+    shutdown,
+)
 
 from .main_handler import RequestHandler
 from .rootfs_mgmt import rootfs_clean_all, rootfs_unmount_all

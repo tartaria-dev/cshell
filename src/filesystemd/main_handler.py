@@ -10,7 +10,11 @@ import struct
 
 from shared.classes import OperationRefusedError, ShutdownRequested
 
-from .rootfs_mgmt import operational_users, rootfs_mount, rootfs_unmount
+from .rootfs_mgmt import (
+    operational_users,
+    rootfs_mount,
+    rootfs_unmount,
+)
 
 ### set local constants
 

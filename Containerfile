@@ -1,10 +1,7 @@
 FROM scratch AS final
 
-# copy over daemons
-COPY src/daemon /system_files/usr/lib/cshell/daemon
-
-# copy over utilities
-COPY src/utils /system_files/usr/lib/cshell/utils
+# copy over cshell stuffs
+COPY src /system_files/usr/lib/cshell
 
 # copy over services
 COPY systemd /system_files/usr/lib/systemd
