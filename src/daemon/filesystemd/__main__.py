@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import logging
 import os
 import socketserver
@@ -11,7 +13,11 @@ from shared.utils import install_shutdown_handler, logging_config, notify, shutd
 from .main_handler import RequestHandler
 from .rootfs_mgmt import rootfs_clean_all, rootfs_unmount_all
 
+### set local constants
+
 logger = logging.getLogger("filesystemd(main)")
+
+### main daemon logic
 
 
 def main() -> None:
@@ -73,7 +79,7 @@ def main() -> None:
                 "Failed to clean rootfs directories, errors may occur in the future."
             )
 
-        logger.info("=== Shutted down. ===")
+        logger.info("=== Shut down. ===")
         notify("--status", "Stopped.")
 
 

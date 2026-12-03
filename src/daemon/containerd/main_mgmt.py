@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
+import getpass
 import logging
 import os
 from pathlib import Path
@@ -9,7 +12,12 @@ from shared.utils import check_shutdown_state, run, shutdown
 from .ctr_cmd import container_cmd
 from .ctr_utils import filesystemd_call, get_filesystemd_state, user_hash
 
+### local constants
+
 logger = logging.getLogger("containerd(main_mgmt)")
+user = getpass.getuser()
+
+### main start/stop actions for the CShell container
 
 
 def container_start() -> None:
@@ -21,7 +29,7 @@ def container_start() -> None:
 
     os.makedirs(Path.home() / ".config/cshell", exist_ok=True)
 
-    logger.info("Starting container shell...")
+    logger.info("Starting CShell for %s...", user)
 
     check_shutdown_state()
 
@@ -38,11 +46,11 @@ def container_start() -> None:
     container_cmd(user_hash)
     check_shutdown_state()
 
-    logger.info("Started container shell.")
+    logger.info("Successfully started CShell for %s.", user)
 
 
 def container_stop() -> None:
-    logger.info("Stopping container shell...")
+    logger.info("Stopping CShell for %s...", user)
 
     logger.info("(1/2) Stopping container.")
 
@@ -56,4 +64,4 @@ def container_stop() -> None:
         if reply != "unmounted":
             raise RuntimeError(f"received response {reply!r} from fs daemon")
 
-    logger.info("Stopped container shell.")
+    logger.info("Successfully stopped CShell for %s.", user)

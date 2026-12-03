@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import logging
 import subprocess
 
@@ -8,10 +10,14 @@ from shared.utils import check_shutdown_state, run, shutdown
 from .ctr_cmd import container_cmd
 from .ctr_utils import user_hash
 
+### local constants
+
 logger = logging.getLogger("containerd(main_monitor)")
 
+### main supervisor for handling container exits
 
-def container_monitor() -> None:
+
+def container_supervisor() -> None:
     logger.info("Container process supervisor established.")
 
     while not shutdown.is_set():
@@ -54,6 +60,6 @@ def container_monitor() -> None:
             or "unknown"
         )
 
-        logger.info("Container shell exited with code %s, restarting.", return_code)
+        logger.info("CShell exited with code %s, restarting.", return_code)
 
         container_cmd(user_hash)

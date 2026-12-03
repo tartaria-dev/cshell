@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 from pathlib import Path
+
+### shared daemon utilities
 
 
 def dir_isactive(directory: Path) -> bool:

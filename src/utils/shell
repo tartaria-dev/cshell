@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+
+import hashlib
+import os
+import subprocess
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+### set escape colors
+
+NORM = "\033[0m"
+GRAY = "\033[37m"
+RED = "\033[31m"
+
+### utilities
+
+
+def fallback_shell() -> None:
+    os.execvpe("bash", ["bash", "-l"], {**os.environ, "CSHELL_BYPASS": "1"})
+
+
+def get_containerd_state() -> str:
+    return subprocess.run(
+        ["systemctl", "--user", "is-failed", "cshell-containerd"],
+        text=True,
+        check=False,
+    ).stdout.strip()
+
+
+def throbber(msg: str = "Starting...") -> None:
+    for frame in "/-\\|":
+        print(f"\r[{frame}] {msg}")
+        time.sleep(0.25)
+
+
+### error messages
+
+
+def errmsg_entry() -> None:
+    subprocess.run("clear", check=False)
+    print(
+        textwrap.dedent(f"""\
+        {RED}Oops,
+
+        Something went wrong while trying to enter your container shell.
+        Logs containing relevant information can be viewed with the following command:{NORM}
+
+        {GRAY}journalctl --user -xeu cshell-containerd{NORM}
+
+        {RED}Manual intervention/debugging may be required.
+        Falling back to host shell...{NORM}
+        """)
+    )
+
+
+def errmsg_timeout() -> None:
+    subprocess.run("clear", check=False)
+    print(
+        textwrap.dedent(f"""\
+        {RED}Oops,
+
+        It has taken longer than 60 seconds for your container shell to start.
+        Logs containing relevant information can be viewed with the following command:{NORM}
+
+        {GRAY}journalctl --user -xeu cshell-containerd{NORM}
+
+        {RED}Manual intervention/debugging may be required.
+        Falling back to host shell...{NORM}
+        """)
+    )
+
+
+def errmsg_servfail() -> None:
+    subprocess.run("clear", check=False)
+    print(
+        textwrap.dedent(f"""\
+        {RED}Oops,
+
+        Your container shell has failed to start.
+        Logs containing relevant information can be viewed with the following command:{NORM}
+
+        {GRAY}journalctl --user -xeu cshell-containerd{NORM}
+
+        {RED}Manual intervention/debugging may be required.
+        Falling back to host shell...{NORM}
+        """)
+    )
+
+
+### CShell entry logic
+
+
+def main_shell() -> None:
+    machine_id = Path("/etc/machine-id").read_text().strip()
+    user = os.environ["USER"]
+    user_hash = hashlib.sha256((machine_id + user).encode()).hexdigest()
+    try_counter = 0
+
+    subprocess.run(["rm", "-f", Path.home() / ".cache/cshell-restart"], check=False)
+
+    while try_counter < 10:
+        try:
+            subprocess.run(
+                ["distrobox-enter", f"cshell-{user_hash}", "--", "/bin/fish", "-l"],
+                check=True,
+            )
+            sys.exit(0)
+        except (subprocess.SubprocessError, OSError):
+            if (Path.home() / ".cache/cshell-restart").exists():
+                print("\n")
+                os.execvpe(
+                    "/usr/lib/cshell/utils/shell",
+                    ["/usr/lib/cshell/utils/shell"],
+                    {**os.environ, "TMSG": "Restarting..."},
+                )
+            else:
+                try_counter = try_counter + 1
+
+    errmsg_entry()
+    fallback_shell()
+
+
+### main logic
+
+
+def main() -> None:
+    waited_secs = 0
+
+    if get_containerd_state() == "active":
+        main_shell()
+    elif get_containerd_state() not in ("active", "failed"):
+        if get_containerd_state() == "inactive":
+            try:
+                subprocess.run(
+                    ["systemctl", "--user", "start", "cshell-containerd"],
+                    check=False,
+                )
+            except (subprocess.SubprocessError, OSError):
+                errmsg_servfail()
+                fallback_shell()
+
+        while get_containerd_state() not in ("active", "failed"):
+            waited_secs = waited_secs + 1
+
+            throbber(os.environ.get("TMSG", ""))
+
+            if waited_secs > 60:
+                errmsg_timeout()
+                fallback_shell()
+
+        if get_containerd_state() == "active":
+            main_shell()
+        else:
+            errmsg_servfail()
+            fallback_shell()
+    else:
+        errmsg_servfail()
+        fallback_shell()
+
+
+if __name__ == "__main__":
+    main()

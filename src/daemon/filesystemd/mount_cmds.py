@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 from pathlib import Path
 
 from shared.utils import run
+
+### bare mount commands (they're too long to fit in rootfs_steps)
 
 
 def mount_erofs(

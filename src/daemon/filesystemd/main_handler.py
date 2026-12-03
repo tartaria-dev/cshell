@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import logging
 import pwd
 import socket
@@ -10,20 +12,21 @@ from shared.classes import OperationRefusedError, ShutdownRequested
 
 from .rootfs_mgmt import operational_users, rootfs_mount, rootfs_unmount
 
+### set local constants
+
 logger = logging.getLogger("filesystemd(main_handler)")
+
+### main request handler for CShell filesystem handling
 
 
 class RequestHandler(socketserver.StreamRequestHandler):
     timeout = 120
-
-    logger.info("Request handler initialized.")
 
     def handle(self) -> None:
         creds = self.request.getsockopt(
             socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")
         )
         _pid, uid, _gid = struct.unpack("3i", creds)
-
         action = self.rfile.readline(200).decode(errors="replace").strip()
 
         try:
@@ -36,16 +39,15 @@ class RequestHandler(socketserver.StreamRequestHandler):
         elif action not in ("mount", "unmount"):
             reply = "unknown_cmd"
         else:
-            logger.info("Received request to %s cshell rootfs for %s.", action, user)
+            logger.info("Received request to %s CShell rootfs for %s.", action, user)
+
             try:
                 if action == "mount":
                     rootfs_mount(user)
                 else:
                     rootfs_unmount(user)
             except OperationRefusedError as err:
-                logger.warning(
-                    "Request to %s cshell rootfs for %s was refused: %s", action, user, err
-                )
+                logger.warning("Request to %s was refused: %s", action, err)
 
                 active = user in operational_users
 
@@ -54,10 +56,10 @@ class RequestHandler(socketserver.StreamRequestHandler):
                 else:
                     reply = "refused" if active else "unmounted"
             except ShutdownRequested:
-                logger.warning("Shutting down, request rejected.")
+                logger.warning("Request to %s was refused: Shutting down.", action)
                 reply = "shutting_down"
             except Exception:
-                logger.exception("Failed to complete %s request for %s.", action, user)
+                logger.exception("Failed to complete %s request:", action)
                 reply = "failed"
             else:
                 active = user in operational_users

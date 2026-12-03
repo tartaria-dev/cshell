@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import logging
 import os
 from pathlib import Path
@@ -10,7 +12,11 @@ from .main_constants import RO_LIB_DIR, child_dirs, parent_dirs
 from .mount_cmds import mount_erofs, mount_idbind_fuse, mount_idbind_norm, mount_overlay
 from .mount_utils import dir_isactive
 
+### set local constants
+
 logger = logging.getLogger("filesystemd(rootfs_steps)")
+
+### mount steps for CShell filesystems
 
 
 def mount_step_base(user_dir: Path, suid_start: int, sgid_start: int, *_: int) -> None:
@@ -119,6 +125,9 @@ def mount_step_upper(user_dir: Path, *_: int) -> None:
             user_dir / "overlay/work" / directory,
             user_dir / "rootfs" / directory,
         )
+
+
+### unmount steps for CShell filesystems
 
 
 def unmount_step_recurse(user_dir: Path, *_: str) -> None:

@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import os
 import shutil
 import stat
 import subprocess
+import sys
 import textwrap
 from pathlib import Path
 
@@ -14,9 +17,7 @@ from pathlib import Path
 def shellprep() -> None:
     print("[1/2] Configuring shell.")
 
-    subprocess.run(
-        ["rm", "-f", "/etc/fish/functions/fish_prompt.fish"], check=False
-    )
+    subprocess.run(["rm", "-f", "/etc/fish/functions/fish_prompt.fish"], check=False)
 
     os.makedirs("/etc/fish/conf.d", exist_ok=True)
 
@@ -52,11 +53,17 @@ def cmdprep() -> None:
 
     for cmd in list(Path("/usr/bin").glob("distrobox-*")):
         subprocess.run(["rm", "-f", cmd], check=False)
-        subprocess.run(
-            ["ln", "-sT", "/usr/local/bin/host-spawn", cmd], check=False
-        )
+        subprocess.run(["ln", "-sT", "/usr/local/bin/host-spawn", cmd], check=False)
 
-    for cmd in ("podman", "flatpak", "niri", "noctalia", "dms", "systemctl", "journalctl"):
+    for cmd in (
+        "podman",
+        "flatpak",
+        "niri",
+        "noctalia",
+        "dms",
+        "systemctl",
+        "journalctl",
+    ):
         cmd_path = shutil.which(cmd)
 
         if cmd_path is None:
@@ -77,10 +84,7 @@ def cmdprep() -> None:
 
     os.chmod(
         "/usr/bin/bootc",
-        os.stat("/usr/bin/bootc").st_mode
-        | stat.S_IXUSR
-        | stat.S_IXGRP
-        | stat.S_IXOTH,
+        os.stat("/usr/bin/bootc").st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH,
     )
 
 
@@ -90,8 +94,10 @@ def cmdprep() -> None:
 def main() -> None:
     if os.geteuid() != 0:
         print("[!!!] Please run this as an administrator.")
+        sys.exit(77)
     elif not Path("/run/.containerenv").exists():
         print("[!!!] Please run this inside a container.")
+        sys.exit(1)
 
     print("[---] Adding final touches...")
 

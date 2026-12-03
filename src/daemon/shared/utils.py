@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import hashlib
 import logging
 import signal
@@ -11,7 +13,11 @@ from types import FrameType
 
 from shared.classes import CommandError, ShutdownRequested
 
+### shared constants between daemons
+
 shutdown = threading.Event()
+
+### shared utilities between daemons
 
 
 def logging_config() -> None:

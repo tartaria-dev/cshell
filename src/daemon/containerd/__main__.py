@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import logging
 import os
 import sys
@@ -8,9 +10,13 @@ from shared.classes import ShutdownRequested
 from shared.utils import install_shutdown_handler, logging_config, notify, shutdown
 
 from .main_mgmt import container_start, container_stop
-from .main_monitor import container_monitor
+from .main_monitor import container_supervisor
+
+### local constants
 
 logger = logging.getLogger("containerd(main)")
+
+### main daemon logic
 
 
 def attempt_shutdown(exit_code: int = 0) -> None:
@@ -23,7 +29,7 @@ def attempt_shutdown(exit_code: int = 0) -> None:
         logger.exception("Shutdown failed, manual intervention is required.")
         exit_code = 1
 
-    logger.info("=== Shutted down. ===")
+    logger.info("=== Shut down. ===")
     notify("--status", "Stopped.")
 
     sys.exit(exit_code)
@@ -55,14 +61,14 @@ def main() -> None:
         attempt_shutdown(1)
 
     logger.info("=== Started up. ===")
-    notify("--ready", "--status", "Container shell is running.")
+    notify("--ready", "--status", "CShell is running.")
 
     try:
-        container_monitor()
+        container_supervisor()
     except ShutdownRequested:
         logger.info("Received SIGTERM, shutting down.")
     except Exception:
-        logger.exception("Container shell failed unexpectedly, shutting down.")
+        logger.exception("CShell failed unexpectedly, shutting down.")
         attempt_shutdown(1)
 
     attempt_shutdown()

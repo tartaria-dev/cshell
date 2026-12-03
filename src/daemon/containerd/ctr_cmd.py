@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import getpass
 import os
 import socket
 
 from shared.utils import check_shutdown_state, run, shutdown
+
+### CShell container command (entirely too long)
 
 
 def container_cmd(user_hash: str) -> None:
@@ -71,11 +75,9 @@ def container_cmd(user_hash: str) -> None:
             "--volume",
             "/usr/bin/distrobox-init:/usr/bin/entrypoint:ro",
             "--volume",
-            "/usr/lib/cshell/bin/host-spawn:/usr/local/bin/host-spawn:ro",
+            "/usr/lib/cshell/utils/host-spawn:/usr/local/bin/host-spawn:ro",
             "--volume",
-            "/usr/lib/cshell/bin/synergy:/usr/local/bin/synergy:ro",
-            "--volume",
-            "/usr/lib/cshell/bin/cshell:/usr/local/bin/cshell:ro",
+            "/usr/lib/cshell/utils/synergy:/usr/local/bin/synergy:ro",
             "--volume",
             f"{urun}:{urun}:rslave",
             "--volume",
@@ -126,7 +128,7 @@ def container_cmd(user_hash: str) -> None:
             "--additional-packages",
             "",
             "--",
-            "/usr/lib/cshell/bin/ignition",
+            "/usr/lib/cshell/utils/ignition",
         ]
     )
 

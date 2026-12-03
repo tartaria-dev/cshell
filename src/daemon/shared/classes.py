@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
+### imports
+
 import shlex
-from _collections_abc import Sequence
+from collections.abc import Sequence
 from pathlib import Path
+
+### shared classes between daemons
 
 
 class CommandError(Exception):

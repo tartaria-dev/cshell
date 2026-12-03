@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
-import os
-import pwd
+### imports
+
+import getpass
 import socket
 
 from shared.utils import run, usr_calchash
 
-user_hash = usr_calchash(pwd.getpwuid(os.getuid()).pw_name)
+### local constants
+
+user_hash = usr_calchash(getpass.getuser())
+
+### shared daemon utilities
 
 
 def get_filesystemd_state() -> str:
