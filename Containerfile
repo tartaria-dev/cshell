@@ -9,10 +9,10 @@ RUN --mount=type=tmpfs,dst=/tmp \
 FROM scratch AS final
 
 # copy over cshell stuffs
-COPY src /system_files/usr/lib/cshell/
+COPY src /system_files/usr/lib/cshell
 
 # copy over staticfs dsks
-COPY --from=base /*.dsk /system_files/usr/lib/cshell/staticfs
+COPY --from=base /*.dsk /system_files/usr/lib/cshell/staticfs/
 
 # copy over services
 COPY systemd /system_files/usr/lib/systemd
