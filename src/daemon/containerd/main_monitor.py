@@ -18,7 +18,7 @@ logger = logging.getLogger("containerd(main_monitor)")
 
 
 def container_supervisor() -> None:
-    logger.info("Container process supervisor established.")
+    logger.info("CShell supervisor established.")
 
     while not shutdown.is_set():
         proc = subprocess.Popen(

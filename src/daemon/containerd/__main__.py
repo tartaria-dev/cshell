@@ -4,7 +4,7 @@
 
 import logging
 import os
-import sys
+from typing import NoReturn
 
 from shared.classes import ShutdownRequested
 from shared.utils import (
@@ -21,23 +21,26 @@ from .main_monitor import container_supervisor
 
 logger = logging.getLogger("containerd(main)")
 
-### main daemon logic
+### shutdown logic
 
 
-def attempt_shutdown(exit_code: int = 0) -> None:
+def attempt_shutdown(exit_code: int = 0) -> NoReturn:
     notify("--status", "Stopping...")
     logger.info("=== Shutting down... ===")
 
     try:
         container_stop()
     except Exception:
-        logger.exception("Shutdown failed, manual intervention is required.")
+        logger.exception("Failed to stop CShell.")
         exit_code = 1
 
     logger.info("=== Shut down. ===")
     notify("--status", "Stopped.")
 
-    sys.exit(exit_code)
+    raise SystemExit(exit_code)
+
+
+### main daemon logic
 
 
 def main() -> None:
@@ -51,7 +54,11 @@ def main() -> None:
         logger.critical("This cannot be run outside of systemd.")
         raise SystemExit(78)
 
-    install_shutdown_handler(shutdown)
+    try:
+        install_shutdown_handler(shutdown)
+    except Exception:
+        logger.exception("SIGTERM handler installation failed unexpectedly.")
+        attempt_shutdown(1)
 
     notify("--status", "Starting...")
     logger.info("=== Starting up... ===")
@@ -62,21 +69,23 @@ def main() -> None:
         logger.info("Received SIGTERM, shutting down.")
         attempt_shutdown()
     except Exception:
-        logger.exception("Startup failed, exiting.")
+        logger.exception("CShell startup failed unexpectedly.")
         attempt_shutdown(1)
 
     logger.info("=== Started up. ===")
     notify("--ready", "--status", "CShell is running.")
 
     try:
+        exit_code = 0
         container_supervisor()
     except ShutdownRequested:
+        exit_code = 0
         logger.info("Received SIGTERM, shutting down.")
     except Exception:
-        logger.exception("CShell failed unexpectedly, shutting down.")
-        attempt_shutdown(1)
+        exit_code = 1
+        logger.exception("CShell supervisor crashed unexpectedly.")
 
-    attempt_shutdown()
+    attempt_shutdown(exit_code)
 
 
 if __name__ == "__main__":

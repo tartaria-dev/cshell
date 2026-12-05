@@ -65,7 +65,7 @@ def rootfs_mount(user: str) -> None:
         try:
             rootfs_unmount(user)
         except Exception:
-            logger.exception("Unmount failed, manual intervention is required.")
+            logger.exception("Unable to unmount rootfs.")
 
         raise
 
