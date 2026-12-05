@@ -7,8 +7,14 @@ import os
 import socketserver
 import threading
 from pathlib import Path
+from typing import NoReturn
 
-from shared.utils import install_shutdown_handler, logging_config, notify, shutdown
+from shared.utils import (
+    install_shutdown_handler,
+    logging_config,
+    notify,
+    shutdown,
+)
 
 from .main_handler import RequestHandler
 from .rootfs_mgmt import rootfs_clean_all, rootfs_unmount_all
@@ -16,6 +22,34 @@ from .rootfs_mgmt import rootfs_clean_all, rootfs_unmount_all
 ### set local constants
 
 logger = logging.getLogger("filesystemd(main)")
+
+### shutdown logic
+
+
+def attempt_shutdown(socket_path: Path, exit_code: int = 0) -> NoReturn:
+    logger.info("=== Shutting down... ===")
+    notify("--status", "Stopping...")
+
+    try:
+        socket_path.unlink(missing_ok=True)
+    except Exception:
+        logger.exception("Unable to unlink socket.")
+
+    try:
+        rootfs_unmount_all()
+    except Exception:
+        logger.exception("Unable to unmount rootfs directories.")
+
+    try:
+        rootfs_clean_all()
+    except Exception:
+        logger.exception("Unable to clean rootfs directories.")
+
+    logger.info("=== Shut down. ===")
+    notify("--status", "Stopped.")
+
+    raise SystemExit(exit_code)
+
 
 ### main daemon logic
 
@@ -40,47 +74,36 @@ def main() -> None:
     try:
         rootfs_clean_all()
     except Exception:
-        logger.exception(
-            "Failed to clean rootfs directories, errors may occur in the future."
-        )
+        logger.exception("Unable to clean rootfs directories.")
 
-    socket_path.unlink(missing_ok=True)
-    server = socketserver.UnixStreamServer(str(socket_path), RequestHandler)
-    os.chmod(socket_path, 0o666)
+    try:
+        socket_path.unlink(missing_ok=True)
+        server = socketserver.UnixStreamServer(str(socket_path), RequestHandler)
+        os.chmod(socket_path, 0o666)
+    except Exception:
+        logger.exception("Socket creation failed unexpectedly.")
+        attempt_shutdown(socket_path, 1)
+
+    try:
+        install_shutdown_handler(
+            shutdown, lambda: threading.Thread(target=server.shutdown).start()
+        )
+    except Exception:
+        logger.exception("SIGTERM handler installation failed unexpectedly.")
+        attempt_shutdown(socket_path, 1)
 
     logger.info("=== Started up. ===")
     notify("--ready", "--status", "Monitoring for requests.")
 
-    def stop_server() -> None:
-        threading.Thread(target=server.shutdown).start()
-
-    install_shutdown_handler(shutdown, stop_server)
-
     try:
+        exit_code = 0
         with server:
             server.serve_forever()
-    finally:
-        logger.info("=== Shutting down... ===")
-        notify("--status", "Stopping...")
+    except Exception:
+        exit_code = 1
+        logger.exception("Request handler crashed unexpectedly.")
 
-        socket_path.unlink(missing_ok=True)
-
-        try:
-            rootfs_unmount_all()
-        except Exception:
-            logger.exception(
-                "Failed to unmount rootfs directories, errors may occur in the future."
-            )
-
-        try:
-            rootfs_clean_all()
-        except Exception:
-            logger.exception(
-                "Failed to clean rootfs directories, errors may occur in the future."
-            )
-
-        logger.info("=== Shut down. ===")
-        notify("--status", "Stopped.")
+    attempt_shutdown(socket_path, exit_code)
 
 
 if __name__ == "__main__":

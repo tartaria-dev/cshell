@@ -10,7 +10,11 @@ import struct
 
 from shared.classes import OperationRefusedError, ShutdownRequested
 
-from .rootfs_mgmt import operational_users, rootfs_mount, rootfs_unmount
+from .rootfs_mgmt import (
+    operational_users,
+    rootfs_mount,
+    rootfs_unmount,
+)
 
 ### set local constants
 
@@ -23,50 +27,54 @@ class RequestHandler(socketserver.StreamRequestHandler):
     timeout = 120
 
     def handle(self) -> None:
-        creds = self.request.getsockopt(
-            socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")
-        )
-        _pid, uid, _gid = struct.unpack("3i", creds)
-        action = self.rfile.readline(200).decode(errors="replace").strip()
-
         try:
-            user = pwd.getpwuid(uid).pw_name
-        except KeyError:
-            user = None
-
-        if uid < 1000 or uid == 65534 or user is None:
-            reply = "unknown_user"
-        elif action not in ("mount", "unmount"):
-            reply = "unknown_cmd"
-        else:
-            logger.info("Received request to %s CShell rootfs for %s.", action, user)
+            creds = self.request.getsockopt(
+                socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")
+            )
+            _pid, uid, _gid = struct.unpack("3i", creds)
+            action = self.rfile.readline(200).decode(errors="replace").strip()
 
             try:
-                if action == "mount":
-                    rootfs_mount(user)
-                else:
-                    rootfs_unmount(user)
-            except OperationRefusedError as err:
-                logger.warning("Request to %s was refused: %s", action, err)
+                user = pwd.getpwuid(uid).pw_name
+            except KeyError:
+                user = None
 
-                active = user in operational_users
-
-                if action == "mount":
-                    reply = "mounted" if active else "refused"
-                else:
-                    reply = "refused" if active else "unmounted"
-            except ShutdownRequested:
-                logger.warning("Request to %s was refused: Shutting down.", action)
-                reply = "shutting_down"
-            except Exception:
-                logger.exception("Failed to complete %s request:", action)
-                reply = "failed"
+            if uid < 1000 or uid == 65534 or user is None:
+                reply = "unknown_user"
+            elif action not in ("mount", "unmount"):
+                reply = "unknown_cmd"
             else:
-                active = user in operational_users
+                logger.info(
+                    "Received request to %s CShell rootfs for %s.", action, user
+                )
 
-                if action == "mount":
-                    reply = "mounted" if active else "failed"
+                try:
+                    if action == "mount":
+                        rootfs_mount(user)
+                    else:
+                        rootfs_unmount(user)
+                except (OperationRefusedError, ShutdownRequested) as err:
+                    logger.warning("Request to %s was refused: %s", action, err)
+
+                    active = user in operational_users
+
+                    if action == "mount":
+                        reply = "mounted" if active else "refused"
+                    else:
+                        reply = "refused" if active else "unmounted"
+                except Exception:
+                    logger.exception("Failed to complete %s request.", action)
+                    reply = "failed"
                 else:
-                    reply = "failed" if active else "unmounted"
+                    active = user in operational_users
 
-        self.wfile.write(f"{reply}\n".encode())
+                    if action == "mount":
+                        reply = "mounted" if active else "failed"
+                    else:
+                        reply = "failed" if active else "unmounted"
+
+            self.wfile.write(f"{reply}\n".encode())
+        except (TimeoutError, ConnectionError):
+            logger.warning("Client timed out or hung up.", exc_info=True)
+        except Exception:
+            logger.exception("An unexpected error occured.")

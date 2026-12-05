@@ -9,7 +9,12 @@ from pathlib import Path
 from shared.utils import CommandError, run
 
 from .main_constants import RO_LIB_DIR, child_dirs, parent_dirs
-from .mount_cmds import mount_erofs, mount_idbind_fuse, mount_idbind_norm, mount_overlay
+from .mount_cmds import (
+    mount_erofs,
+    mount_idbind_fuse,
+    mount_idbind_norm,
+    mount_overlay,
+)
 from .mount_utils import dir_isactive
 
 ### set local constants
@@ -73,7 +78,7 @@ def mount_step_lower(
 
     for directory in ("etc", "var"):
         mount_erofs(
-            RO_LIB_DIR / "segments" / f"{directory}.dsk",
+            RO_LIB_DIR / "staticfs" / f"{directory}.dsk",
             user_dir / "overlay/base" / directory,
             suid_start=suid_start,
             suid_range=suid_range,

@@ -22,7 +22,7 @@ shutdown = threading.Event()
 
 def logging_config() -> None:
     logging.basicConfig(
-        level=logging.INFO, format="[%(levelname).4s] %(name)s: %(message)s"
+        level=logging.INFO, format="[%(levelname)s] %(name)s: %(message)s"
     )
 
 
