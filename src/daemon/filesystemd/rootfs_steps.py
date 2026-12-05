@@ -78,7 +78,7 @@ def mount_step_lower(
 
     for directory in ("etc", "var"):
         mount_erofs(
-            RO_LIB_DIR / "segments" / f"{directory}.dsk",
+            RO_LIB_DIR / "staticfs" / f"{directory}.dsk",
             user_dir / "overlay/base" / directory,
             suid_start=suid_start,
             suid_range=suid_range,
