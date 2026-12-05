@@ -15,7 +15,7 @@ COPY src /system_files/usr/lib/cshell
 COPY --from=base /*.dsk /system_files/usr/lib/cshell/staticfs/
 
 # copy over services
-COPY systemd /system_files/usr/lib/systemd
+COPY services /system_files/usr/lib/systemd
 
 # copy over shell handoff
 COPY scripts/cshell.sh /system_files/etc/profile.d/
